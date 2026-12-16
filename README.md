@@ -2,7 +2,7 @@
 
 Ein kleines Web-Tool, mit dem wir in meiner Volleyballmannschaft die Trikotnummern für rund 36 Spielerinnen fair vergeben. Es läuft komplett im Browser, ohne Installation, ohne Server und ohne Anmeldung.
 
-**Live-Demo:** https://DEINNAME.github.io/trikot-losung/
+**Live-Demo:** https://[DEINNAME](https://baier-codes.github.io/trikot-losung/).github.io/trikot-losung/
 
 ## Das Problem
 

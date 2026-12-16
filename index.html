@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trikotnummern-Losung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a2f);--ink:light-dark(#0a1a2f,#eef3f9);--mut:light-dark(#566577,#a3b3c6);--brand:light-dark(#0057b8,#2f7fd8);--yel:#ffcc00;--card:light-dark(#f1f5fa,#10294a);--line:light-dark(#d5dde7,#23406a);--bad:light-dark(#c4271b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:30px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+section{padding:32px 0}
+p{margin:.3em 0 .8em;max-width:70ch}.mut{color:var(--mut)}.small{font-size:14px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--brand)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--brand);color:#fff;padding:26px 0 22px}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{color:#dbe8f7;margin:8px 0 0}
+</style>
+<header><div class="wrap">
+<h1>Trikotnummern-Losung</h1>
+<p>Reihenfolge wird zufällig gelost. Wer dran ist, bekommt ihre höchste noch freie Wunschnummer. Sind alle Wünsche weg, nennt sie direkt eine freie Nummer oder wählt nach der Ziehung selbst. Wer beim Losen nicht da ist, bekommt trotzdem automatisch ihre beste freie Wunschnummer.</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+textarea{width:100%;min-height:230px;resize:vertical;line-height:1.5}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0}
+.opts label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.opts input{width:100%}
+.opts .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.warn{color:var(--bad);font-size:14px}
+.badge{display:inline-block;background:var(--card);border-radius:6px;padding:0 7px;margin-right:4px;font-weight:600}
+</style>
+<section><div class="wrap grid">
+<div>
+<h2>1. Wünsche eintragen</h2>
+<p class="mut">Pro Zeile eine Spielerin: <b>Name; Wunsch 1; Wunsch 2; Wunsch 3; Wunsch 4; Wunsch 5</b> (weniger Wünsche gehen auch). Du kannst die Zeilen auch direkt aus der Google-Forms-Antworttabelle kopieren und einfügen. Zeitstempel und Kopfzeile werden automatisch übersprungen.</p>
+<textarea id="src" spellcheck="false"></textarea>
+<p class="small mut" id="sampleNote">Beispieldaten – einfach durch eure Antworten ersetzen.</p>
+<div class="opts">
+<label>Kleinste erlaubte Nummer<input id="min" type="number" inputmode="numeric" value="1"></label>
+<label>Größte erlaubte Nummer<input id="max" type="number" inputmode="numeric" value="99"></label>
+<label class="full">Gesperrte Nummern (z. B. schon vergeben), mit Komma getrennt<input id="block" placeholder="z. B. 13, 99"></label>
+</div>
+</div>
+<div>
+<h2>Erkannt: <span id="cnt">0</span> Spielerinnen</h2>
+<div id="warns"></div>
+<table><thead><tr><th>Name</th><th>Wünsche</th></tr></thead><tbody id="prev"></tbody></table>
+<div class="row" style="margin-top:16px"><button id="start">Losung starten</button><button id="manual" class="alt">Mit Zetteln losen</button></div>
+<div id="manualBox" hidden style="margin-top:18px;padding:14px;border:2px solid var(--line);border-radius:12px">
+<b>Zettel-Ziehung</b>
+<p class="small mut">Tippe die Namen in der Reihenfolge an, in der die Zettel gezogen werden. Wenn alle drin sind, startet die Vergabe.</p>
+<div id="mOrder" style="margin-bottom:10px"></div>
+<div id="mPool" class="row"></div>
+<div class="row" style="margin-top:14px"><button id="mUndo" class="alt">Letzten rückgängig</button><button id="mGo">Vergabe starten</button></div>
+</div>
+</div>
+</div></section>
+
+<style>
+#draw{background:var(--card);border-top:4px solid var(--yel)}
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:28px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.jersey{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:480px){.jersey{grid-template-columns:minmax(0,1fr)}.jersey svg{max-width:200px}}
+.jersey svg{width:100%;height:auto}
+.jersey .shirt{fill:var(--brand)}
+.jersey text{fill:var(--yel);font:800 76px "Barlow Condensed",sans-serif}
+.who .big{font-size:clamp(34px,5vw,48px)}
+.who .pos{color:var(--mut);font-size:15px}
+.who .how{font-size:18px;margin-top:6px}
+.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.ask{background:var(--bg);border:2px solid var(--bad);border-radius:12px;padding:14px;margin-top:14px}
+.ask input{width:110px}
+.free{font-size:14px;color:var(--mut);margin-top:8px;overflow-wrap:anywhere}
+ol{margin:0;padding:0;list-style:none;counter-reset:n}
+ol li{counter-increment:n;display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+ol li::before{content:counter(n)".";color:var(--mut)}
+ol li b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+ol li.wait{color:var(--mut)}
+</style>
+<section id="draw" hidden><div class="wrap">
+<h2>2. Ziehung</h2>
+<p class="mut" id="drawInfo"></p>
+<div class="stage">
+<div>
+<div class="jersey">
+<svg viewBox="0 0 200 200" aria-hidden="true"><path class="shirt" d="M62 18 86 10q14 18 28 0l24 8 46 32-20 36-17-10v114H53V76L36 86 16 50Z"/><text id="jnum" x="100" y="148" text-anchor="middle">?</text></svg>
+<div class="who" id="who"><div class="big">Bereit</div><div class="how mut">Tippe auf „Nächste ziehen“.</div></div>
+</div>
+<div id="askBox"></div>
+<div class="row" style="margin-top:18px">
+<button id="next">Nächste ziehen</button>
+<button id="all" class="alt">Rest auf einmal</button>
+<button id="reset" class="alt">Neu anfangen</button>
+</div>
+</div>
+<div>
+<h2 style="font-size:22px">Losreihenfolge</h2>
+<ol id="order"></ol>
+</div>
+</div>
+</div></section>
+
+<style>
+#result .num{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:24px;color:var(--brand)}
+</style>
+<section id="result" hidden><div class="wrap">
+<h2>3. Ergebnis</h2>
+<p class="mut">Sortiert nach Trikotnummer.</p>
+<div id="laterBox" style="margin-bottom:16px"></div>
+<table class="stack"><thead><tr><th>Nr.</th><th>Name</th><th>Wunsch</th><th>Losplatz</th></tr></thead><tbody id="res"></tbody></table>
+<div class="row" style="margin-top:16px"><button id="copy">Liste kopieren</button><span id="copied" class="small mut"></span></div>
+</div></section>
+
+<style>
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
+</style>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const SAMPLE=`Anna; 7; 10; 4; 11; 2
+Lena; 10; 7; 12; 11; 4
+Marie; 1; 11; 3; 8; 5
+Sophie; 10; 14; 7; 11; 9
+Julia; 5; 8; 9; 1; 6
+Lea; 7; 10; 1; 11; 4
+Hannah; 12; 2; 6; 9; 3
+Emma; 3; 13; 15; 8; 1
+Clara; 10; 7; 11; 12; 4`;
+const KEY='trikot-losung-v1';
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+$('src').value=saved?.src??SAMPLE;
+if(saved){$('min').value=saved.min??1;$('max').value=saved.max??99;$('block').value=saved.block??''}
+let players=[],S=null,M=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({src:$('src').value,min:$('min').value,max:$('max').value,block:$('block').value}))}catch(e){}}
+function range(){const a=parseInt($('min').value),b=parseInt($('max').value);return[isNaN(a)?0:a,isNaN(b)?99:b]}
+function blocked(){return new Set(($('block').value.match(/\d+/g)||[]).map(Number))}
+function ok(n){const[a,b]=range();return n>=a&&n<=b}
+
+function parse(){
+  const out=[],warns=[];
+  for(let line of $('src').value.split(/\r?\n/)){
+    line=line.trim();if(!line)continue;
+    let cells=line.split(/\t|;|,/).map(c=>c.trim().replace(/^"|"$/g,'').trim());
+    if(cells.length>2&&/\d{1,4}[.\/-]\d{1,2}[.\/-]\d{1,4}|\d:\d\d/.test(cells[0]))cells.shift();
+    const name=cells[0];
+    const nums=cells.slice(1).filter(c=>/^#?\d{1,3}$/.test(c)).map(c=>parseInt(c.replace('#','')));
+    if(!name||!nums.length)continue;
+    const w=[...new Set(nums)];
+    const bad=w.filter(n=>!ok(n));
+    if(bad.length)warns.push(`${name}: Nummer ${bad.join(', ')} liegt außerhalb des erlaubten Bereichs und wird ignoriert.`);
+    if(w.length<nums.length)warns.push(`${name}: Doppelte Wunschnummer wurde zusammengefasst.`);
+    out.push({name,wishes:w.filter(ok)});
+  }
+  const names=out.map(p=>p.name.toLowerCase());
+  names.forEach((n,i)=>{if(names.indexOf(n)!==i)warns.push(`„${out[i].name}“ steht mehrfach in der Liste.`)});
+  const bl=blocked();
+  out.forEach(p=>{const x=p.wishes.filter(n=>bl.has(n));if(x.length)warns.push(`${p.name}: Nummer ${x.join(', ')} ist gesperrt.`)});
+  return{out,warns};
+}
+function renderPrev(){
+  const{out,warns}=parse();players=out;
+  $('cnt').textContent=out.length;
+  $('prev').innerHTML=out.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.wishes.map(n=>`<span class="badge">${n}</span>`).join('')||'<span class="warn">keine gültige Nummer</span>'}</td></tr>`).join('');
+  $('warns').innerHTML=warns.map(w=>`<p class="warn">${esc(w)}</p>`).join('');
+  $('start').disabled=out.length<1;
+  $('sampleNote').hidden=$('src').value.trim()!==SAMPLE;
+  if(M){M=null;$('manualBox').hidden=true}
+  save();
+}
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function openManual(){renderPrev();if(!players.length)return;M=[];$('manualBox').hidden=false;renderManual()}
+function renderManual(){
+  const rest=players.filter(p=>!M.includes(p));
+  $('mOrder').innerHTML=M.length?M.map((p,i)=>`${i+1}. ${esc(p.name)}`).join('<br>'):'<span class="mut">Noch kein Zettel gezogen.</span>';
+  $('mPool').innerHTML=rest.map(p=>`<button class="alt" data-i="${players.indexOf(p)}">${esc(p.name)}</button>`).join('');
+  $('mPool').querySelectorAll('button').forEach(b=>b.onclick=()=>{M.push(players[b.dataset.i]);renderManual()});
+  $('mUndo').disabled=!M.length;$('mGo').disabled=rest.length>0;
+}
+function start(manual){
+  renderPrev();if(!players.length)return;
+  S={order:(manual||shuffle(players)).map(p=>({...p,num:null,via:null})),i:0,taken:blocked(),pending:null,last:null,later:[]};
+  $('draw').hidden=false;$('result').hidden=true;
+  $('drawInfo').textContent=manual?`${players.length} Spielerinnen. Reihenfolge aus der Zettel-Ziehung übernommen.`:`${players.length} Spielerinnen. Die Reihenfolge ist bereits zufällig festgelegt und wird jetzt nacheinander aufgedeckt.`;
+  $('src').disabled=true;
+  renderDraw();
+  $('draw').scrollIntoView({behavior:'smooth'});
+}
+function step(){
+  if(!S||S.pending||S.i>=S.order.length)return false;
+  const p=S.order[S.i];
+  const k=p.wishes.findIndex(n=>!S.taken.has(n));
+  S.last=p;
+  if(k>=0){p.num=p.wishes[k];p.via=`${k+1}. Wunsch`;S.taken.add(p.num);S.i++}
+  else S.pending=p;
+  return true;
+}
+function freeNums(){const[a,b]=range(),f=[];for(let n=a;n<=b;n++)if(!S.taken.has(n))f.push(n);return f}
+function confirm4(){
+  const n=parseInt($('w4').value);const p=S.pending;
+  if(isNaN(n)||!ok(n)){$('w4err').textContent='Bitte eine erlaubte Nummer eingeben.';return}
+  if(S.taken.has(n)){$('w4err').textContent=`Die ${n} ist schon vergeben.`;return}
+  p.num=n;p.via='nachgefragt';S.taken.add(n);S.pending=null;S.i++;S.last=p;renderDraw();
+}
+function later(){const p=S.pending;p.via='später';S.later.push(p);S.pending=null;S.i++;S.last=p;renderDraw()}
+function renderDraw(){
+  const p=S.last,done=S.i>=S.order.length&&!S.pending;
+  const jn=$('jnum');jn.textContent=p?(p.num??'?'):'?';
+  const who=$('who');
+  if(!p)who.innerHTML=`<div class="big">Bereit</div><div class="how mut">Tippe auf „Nächste ziehen“.</div>`;
+  else{
+    const pos=S.order.indexOf(p)+1;
+    let how;
+    if(S.pending===p)how=`<span class="warn">Wünsche ${p.wishes.join(', ')||'–'} sind alle schon vergeben.</span>`;
+    else if(p.via==='später')how='wählt nach der Ziehung selbst aus den freien Nummern';
+    else if(p.via==='nachgefragt')how=`bekommt die <b>${p.num}</b> (nachgefragt)`;
+    else{const skipped=p.wishes.slice(0,p.wishes.indexOf(p.num));how=`bekommt die <b>${p.num}</b> – ${p.via}`+(skipped.length?`<br><span class="mut small">${skipped.join(', ')} war schon weg</span>`:'')}
+    who.innerHTML=`<div class="pos">Losplatz ${pos} von ${S.order.length}</div><div class="big">${esc(p.name)}</div><div class="how">${how}</div>`;
+  }
+  [jn,who].forEach(el=>{el.classList.remove('pop');void el.getBoundingClientRect();el.classList.add('pop')});
+  $('askBox').innerHTML=S.pending?`<div class="ask"><b>Weitere Wunschnummer von ${esc(S.pending.name)} erfragen</b><div class="row" style="margin-top:8px"><input id="w4" type="number" inputmode="numeric" aria-label="Weitere Wunschnummer"><button id="w4ok">Übernehmen</button><button id="w4later" class="alt">Später wählen</button></div><div class="small mut" style="margin-top:6px">Nicht da? „Später wählen“: Sie sucht sich nach der Ziehung eine freie Nummer aus.</div><div id="w4err" class="warn"></div><div class="free">Noch frei: ${freeNums().join(', ')}</div></div>`:'';
+  if(S.pending){$('w4ok').onclick=confirm4;$('w4later').onclick=later;$('w4').onkeydown=e=>{if(e.key==='Enter')confirm4()};$('w4').focus()}
+  $('order').innerHTML=S.order.map((q,i)=>i<S.i||q===S.pending?`<li><span>${esc(q.name)}</span><b>${q.num??(q.via==='später'?'später':'…')}</b></li>`:`<li class="wait"><span>noch verdeckt</span><span></span></li>`).join('');
+  $('next').disabled=$('all').disabled=!!S.pending||done;
+  if(done)renderResult();
+}
+function renderResult(){
+  const r=S.order.filter(p=>p.num!=null).sort((a,b)=>a.num-b.num);
+  const open=S.later.filter(p=>p.num==null);
+  $('res').innerHTML=r.map(p=>`<tr><td class="num">${p.num}</td><td>${esc(p.name)}</td><td>${p.via}</td><td>${S.order.indexOf(p)+1}</td></tr>`).join('')+open.map(p=>`<tr><td class="num">–</td><td>${esc(p.name)}</td><td>wählt noch</td><td>${S.order.indexOf(p)+1}</td></tr>`).join('');
+  const lb=$('laterBox');
+  lb.innerHTML=open.length?`<div class="ask"><b>Wählt später (${open.length})</b>${open.map(p=>{const i=S.later.indexOf(p);return `<div class="row" style="margin-top:8px"><span style="flex:1 1 140px">${esc(p.name)}</span><input type="number" inputmode="numeric" data-i="${i}" aria-label="Nummer für ${esc(p.name)}"><button data-i="${i}">Zuteilen</button></div>`}).join('')}<div id="laterErr" class="warn"></div><div class="free">Noch frei: ${freeNums().join(', ')}</div></div>`:'';
+  lb.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const p=S.later[b.dataset.i],n=parseInt(lb.querySelector(`input[data-i="${b.dataset.i}"]`).value);
+    if(isNaN(n)||!ok(n)){$('laterErr').textContent='Bitte eine erlaubte Nummer eingeben.';return}
+    if(S.taken.has(n)){$('laterErr').textContent=`Die ${n} ist schon vergeben.`;return}
+    p.num=n;p.via='später gewählt';S.taken.add(n);renderDraw();
+  });
+  $('result').hidden=false;
+}
+
+$('src').addEventListener('input',renderPrev);
+['min','max','block'].forEach(id=>$(id).addEventListener('input',renderPrev));
+$('start').addEventListener('click',()=>start());
+$('manual').addEventListener('click',openManual);
+$('mUndo').addEventListener('click',()=>{M.pop();renderManual()});
+$('mGo').addEventListener('click',()=>{const o=M.slice();start(o)});
+$('next').addEventListener('click',()=>{if(step())renderDraw()});
+$('all').addEventListener('click',()=>{let m=false;while(step()){m=true;if(S.pending)break}if(m)renderDraw()});
+$('reset').addEventListener('click',()=>{S=null;$('draw').hidden=true;$('result').hidden=true;$('src').disabled=false;window.scrollTo({top:0,behavior:'smooth'})});
+$('copy').addEventListener('click',async()=>{
+  const txt=S.order.slice().sort((a,b)=>(a.num??999)-(b.num??999)).map(p=>`${p.num??'offen'}\t${p.name}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Kopiert.'}catch(e){$('copied').textContent='Kopieren nicht möglich – bitte Tabelle markieren.'}
+});
+renderPrev();
+}
+</script>
+</body>
+</html>
